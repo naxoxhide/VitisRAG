@@ -24,11 +24,30 @@ import { compressImageForUpload } from "@/lib/image-compress";
 interface FieldCaptureAndRobotControlsProps {
   selectedBlockId: string | null;
   selectedBlockName: string;
-  captureRow: number;
-  captureVine: number;
-  onChangeCaptureRow: (row: number) => void;
-  onChangeCaptureVine: (vine: number) => void;
+  captureRow: string;
+  captureVine: string;
+  maxGridRows: number;
+  maxGridVines: number;
+  onChangeCaptureRow: (row: string) => void;
+  onChangeCaptureVine: (vine: string) => void;
   onAnalysisComplete?: () => void;
+}
+
+function parseGridCoord(value: string, max: number): {
+  empty: boolean;
+  valid: boolean;
+  parsed: number | null;
+} {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return { empty: true, valid: false, parsed: null };
+  }
+  if (!/^\d+$/.test(trimmed)) {
+    return { empty: false, valid: false, parsed: null };
+  }
+  const num = Number(trimmed);
+  const valid = Number.isInteger(num) && num >= 1 && num <= max;
+  return { empty: false, valid, parsed: valid ? num : null };
 }
 
 export function FieldCaptureAndRobotControls({
@@ -36,6 +55,8 @@ export function FieldCaptureAndRobotControls({
   selectedBlockName,
   captureRow,
   captureVine,
+  maxGridRows,
+  maxGridVines,
   onChangeCaptureRow,
   onChangeCaptureVine,
   onAnalysisComplete,
@@ -204,13 +225,34 @@ export function FieldCaptureAndRobotControls({
     }
   }
 
+  const rowState = parseGridCoord(captureRow, maxGridRows);
+  const vineState = parseGridCoord(captureVine, maxGridVines);
+  const rowOutOfBounds = !rowState.empty && !rowState.valid;
+  const vineOutOfBounds = !vineState.empty && !vineState.valid;
+  const coordsValid = rowState.valid && vineState.valid;
+
+  const gridValidationMessage = rowOutOfBounds
+    ? t.rowOutOfGrid(maxGridRows)
+    : vineOutOfBounds
+      ? t.vineOutOfGrid(maxGridVines)
+      : rowState.empty || vineState.empty
+        ? t.gridEmptyInput
+        : null;
+
   async function handleMobileSubmit(e: FormEvent) {
     e.preventDefault();
     if (!selectedBlockId) return;
+    if (!coordsValid || rowState.parsed === null || vineState.parsed === null) {
+      setMobileMessage(gridValidationMessage ?? t.gridEmptyInput);
+      return;
+    }
     if (!selectedFile && !quickSamplePath) {
       setMobileMessage(t.selectImageFirst);
       return;
     }
+
+    const validRow = rowState.parsed;
+    const validVine = vineState.parsed;
 
     setIsAnalyzingMobile(true);
     setInvalidImageNotice(null);
@@ -240,8 +282,8 @@ export function FieldCaptureAndRobotControls({
           block_id: selectedBlockId,
           source_type: "mobile_scout",
           device_id: "MOBILE-PWA-SCOUT",
-          row_number: captureRow,
-          vine_number: captureVine,
+          row_number: validRow,
+          vine_number: validVine,
           image_path: imagePath,
           locale,
           sensor_payload: {
@@ -264,8 +306,8 @@ export function FieldCaptureAndRobotControls({
 
       setMobileMessage(
         t.mobileSuccessMsg(
-          captureRow,
-          captureVine,
+          validRow,
+          validVine,
           data.inspection?.detected_pathogen ?? "OK"
         )
       );
@@ -373,18 +415,25 @@ export function FieldCaptureAndRobotControls({
                   htmlFor="capture-row"
                   className="block text-[11px] font-medium text-slate-300"
                 >
-                  {t.rowLabel}
+                  {t.rowLabel} (1–{maxGridRows})
                 </label>
                 <input
                   id="capture-row"
-                  type="number"
-                  min={1}
-                  max={20}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder={`1–${maxGridRows}`}
                   value={captureRow}
-                  onChange={(e) =>
-                    onChangeCaptureRow(Number(e.target.value) || 1)
-                  }
-                  className="mt-1 w-full rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-slate-700 focus:outline-none focus:ring-sky-400"
+                  onChange={(e) => {
+                    onChangeCaptureRow(e.target.value);
+                    setMobileMessage(null);
+                  }}
+                  aria-invalid={rowOutOfBounds}
+                  className={`mt-1 w-full rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white ring-1 focus:outline-none ${
+                    rowOutOfBounds
+                      ? "ring-amber-400 focus:ring-amber-400"
+                      : "ring-slate-700 focus:ring-sky-400"
+                  }`}
                 />
               </div>
               <div>
@@ -392,21 +441,35 @@ export function FieldCaptureAndRobotControls({
                   htmlFor="capture-vine"
                   className="block text-[11px] font-medium text-slate-300"
                 >
-                  {t.vineLabel}
+                  {t.vineLabel} (1–{maxGridVines})
                 </label>
                 <input
                   id="capture-vine"
-                  type="number"
-                  min={1}
-                  max={50}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder={`1–${maxGridVines}`}
                   value={captureVine}
-                  onChange={(e) =>
-                    onChangeCaptureVine(Number(e.target.value) || 1)
-                  }
-                  className="mt-1 w-full rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-slate-700 focus:outline-none focus:ring-sky-400"
+                  onChange={(e) => {
+                    onChangeCaptureVine(e.target.value);
+                    setMobileMessage(null);
+                  }}
+                  aria-invalid={vineOutOfBounds}
+                  className={`mt-1 w-full rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white ring-1 focus:outline-none ${
+                    vineOutOfBounds
+                      ? "ring-amber-400 focus:ring-amber-400"
+                      : "ring-slate-700 focus:ring-sky-400"
+                  }`}
                 />
               </div>
             </div>
+
+            {gridValidationMessage && (
+              <div className="flex items-center gap-2 rounded-lg bg-amber-500/15 px-3 py-2 text-xs font-medium text-amber-200 ring-1 ring-amber-400/40">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <span>{gridValidationMessage}</span>
+              </div>
+            )}
 
             {/* Inputs ocultos separados: Cámara trasera vs. Galería/Archivos */}
             <input
@@ -515,7 +578,7 @@ export function FieldCaptureAndRobotControls({
 
             <button
               type="submit"
-              disabled={isAnalyzingMobile || !selectedBlockId}
+              disabled={isAnalyzingMobile || !selectedBlockId || !coordsValid}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isAnalyzingMobile ? (
@@ -526,7 +589,10 @@ export function FieldCaptureAndRobotControls({
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  {t.analyzeCellBtn(captureRow, captureVine)}
+                  {t.analyzeCellBtn(
+                    captureRow.trim() || "—",
+                    captureVine.trim() || "—"
+                  )}
                 </>
               )}
             </button>

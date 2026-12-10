@@ -102,7 +102,10 @@ export interface Translations {
   clearPhoto: string;
   compressedLabel: (kb: number) => string;
   analyzingBtn: string;
-  analyzeCellBtn: (row: number, vine: number) => string;
+  analyzeCellBtn: (row: string | number, vine: string | number) => string;
+  rowOutOfGrid: (max: number) => string;
+  vineOutOfGrid: (max: number) => string;
+  gridEmptyInput: string;
   selectImageFirst: string;
   uploadingAndAnalyzing: string;
   mobileSuccessMsg: (row: number, vine: number, pathogen: string) => string;
@@ -227,6 +230,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     compressedLabel: (kb) => `Optimized JPEG · ${kb} KB`,
     analyzingBtn: "Analyzing with Gemini Flash + pgvector...",
     analyzeCellBtn: (row, vine) => `Analyze Row ${row} · Vine ${vine}`,
+    rowOutOfGrid: (max) =>
+      `Row must be between 1 and ${max} (outside the vineyard grid).`,
+    vineOutOfGrid: (max) =>
+      `Vine must be between 1 and ${max} (outside the vineyard grid).`,
+    gridEmptyInput:
+      "Enter a valid Row and Vine number within the vineyard grid.",
     selectImageFirst: "Take a photo, upload an image, or pick a quick sample first.",
     uploadingAndAnalyzing: "Optimizing, uploading photo & running VitisRAG multimodal analysis...",
     mobileSuccessMsg: (row, vine, pathogen) =>
@@ -352,6 +361,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     compressedLabel: (kb) => `JPEG optimizado · ${kb} KB`,
     analyzingBtn: "Analizando con Gemini Flash + pgvector...",
     analyzeCellBtn: (row, vine) => `Analizar Hilera ${row} · Cepa ${vine}`,
+    rowOutOfGrid: (max) =>
+      `La hilera debe estar entre 1 y ${max} (no está dentro de las grillas de vid).`,
+    vineOutOfGrid: (max) =>
+      `La cepa debe estar entre 1 y ${max} (no está dentro de las grillas de vid).`,
+    gridEmptyInput:
+      "Ingresa un número de Hilera y Cepa válido dentro de las grillas de vid.",
     selectImageFirst: "Toma una foto, carga una imagen o elige una muestra rápida primero.",
     uploadingAndAnalyzing: "Optimizando, subiendo foto y ejecutando análisis multimodal VitisRAG...",
     mobileSuccessMsg: (row, vine, pathogen) =>

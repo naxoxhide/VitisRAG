@@ -48,8 +48,8 @@ export function VitisDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [isResetting, setIsResetting] = useState<boolean>(false);
 
-  const [captureRow, setCaptureRow] = useState<number>(2);
-  const [captureVine, setCaptureVine] = useState<number>(1);
+  const [captureRow, setCaptureRow] = useState<string>("2");
+  const [captureVine, setCaptureVine] = useState<string>("1");
 
   useEffect(() => {
     let active = true;
@@ -249,6 +249,17 @@ export function VitisDashboard() {
   const selectedInspection =
     inspections.find((i) => i.id === selectedInspectionId) ?? null;
 
+  let maxGridRows = 4;
+  let maxGridVines = 6;
+  for (const ins of inspections) {
+    if (ins.row_number > maxGridRows) {
+      maxGridRows = Math.min(ins.row_number, 8);
+    }
+    if (ins.vine_number > maxGridVines) {
+      maxGridVines = Math.min(ins.vine_number, 10);
+    }
+  }
+
   return (
     <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
       <BlockSelectorBar
@@ -282,6 +293,8 @@ export function VitisDashboard() {
             selectedBlockName={selectedBlock?.name ?? "Block"}
             captureRow={captureRow}
             captureVine={captureVine}
+            maxGridRows={maxGridRows}
+            maxGridVines={maxGridVines}
             onChangeCaptureRow={setCaptureRow}
             onChangeCaptureVine={setCaptureVine}
             onAnalysisComplete={() => {
@@ -298,8 +311,8 @@ export function VitisDashboard() {
                 selectedInspectionId={selectedInspectionId}
                 onSelectInspection={(ins) => setSelectedInspectionId(ins.id)}
                 onSelectEmptyCell={(row, vine) => {
-                  setCaptureRow(row);
-                  setCaptureVine(vine);
+                  setCaptureRow(String(row));
+                  setCaptureVine(String(vine));
                 }}
               />
             </div>
